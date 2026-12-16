@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f62fe" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>ตรวจสารหนูในน้ำ — เช็กความปลอดภัยเบื้องต้น</title>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- ส่วนหัวเข้าใจง่าย -->
+    <header class="topbar">
+      <div>
+        <h1>
+          <span>💧 เช็กสารหนูในน้ำดื่ม-น้ำใช้</span>
+          <span id="calStatusBadge" class="badge demo">ยังใช้สีตัวอย่าง (ควรให้ อสม./ครูเทียบสีชุดตรวจก่อน)</span>
+        </h1>
+        <p>ช่วยอ่านสีจากแผ่นทดสอบสารหนู ให้รู้เบื้องต้นว่า "น้ำน่าจะปลอดภัย" หรือ "เสี่ยงอันตราย" — เกณฑ์ปลอดภัยไม่เกิน 10</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btnToggleTheme" type="button" class="sm">🌓 อัตโนมัติ</button>
+      </div>
+    </header>
+
+    <!-- ข้อควรระวังสำหรับชาวบ้าน -->
+    <section class="safety-banner" aria-label="ข้อควรระวังก่อนตรวจน้ำ">
+      <strong>⚠️ อ่านก่อนตรวจ (สำคัญมาก)</strong>
+      <ul>
+        <li><strong>ต้องใช้คู่กับ "ชุดทดสอบสารหนูแบบเปลี่ยนสี"</strong> (กล้องมือถือส่องน้ำเปล่าๆ จะไม่เห็นสารหนู เพราะสารหนูไม่มีสี ไม่มีกลิ่น ไม่มีรส)</li>
+        <li>แอปนี้ใช้<strong>ตรวจคัดกรองเบื้องต้นเท่านั้น</strong> — ถ้าขึ้น <strong>สีเหลือง</strong> หรือ <strong>สีแดง</strong> อย่าเพิ่งใช้น้ำนี้ดื่ม และให้นำตัวอย่างไปตรวจยืนยันที่ รพ.สต. / สาธารณสุข / ห้องแล็บ</li>
+        <li><strong>ห้ามเทน้ำยาที่ตรวจเสร็จแล้วลงท่อน้ำหรือลงดิน</strong> ให้เทใส่ขวดพลาสติกปิดฝา แล้วส่งให้ รพ.สต. / อบต. / โรงเรียนช่วยกำจัด</li>
+      </ul>
+    </section>
+
+    <!-- สรุป 3 ขั้นตอนง่ายๆ -->
+    <div class="steps-strip no-print" aria-label="วิธีตรวจ 3 ขั้นตอน">
+      <div class="step-pill">
+        <span class="step-num">1</span>
+        <span>นำน้ำใส่ชุดทดสอบและรอครบเวลาตามคู่มือ (กดจับเวลาด้านล่างได้)</span>
+      </div>
+      <div class="step-pill">
+        <span class="step-num">2</span>
+        <span>วางกระดาษขาวข้างแผ่นทดสอบ แล้วกด <strong>"📷 ส่องกล้องตรวจน้ำ"</strong></span>
+      </div>
+      <div class="step-pill">
+        <span class="step-num">3</span>
+        <span>ดูสีคำตอบ <strong>เขียว / เหลือง / แดง</strong> ว่าน้ำดื่ม-ใช้ได้หรือไม่</span>
+      </div>
+    </div>
+
+    <!-- เมนูหลัก 3 แท็บ เข้าใจง่าย -->
+    <nav class="tabs no-print" role="tablist">
+      <button class="tab-btn active" role="tab" data-tab="tab-scan">📷 ตรวจน้ำ</button>
+      <button class="tab-btn" role="tab" data-tab="tab-history">📋 ผลที่เคยตรวจ (<span id="tabHistCount">0</span>)</button>
+      <button class="tab-btn" role="tab" data-tab="tab-cal">⚙️ เทียบสีชุดตรวจ (สำหรับครู/อสม.)</button>
+      <button class="tab-btn" role="tab" data-tab="tab-guide">📖 คู่มือ &amp; ติดต่อส่งแล็บ</button>
+    </nav>
+
+    <!-- ===================================================================
+         แท็บ 1: ตรวจน้ำ (หน้าแรกใช้งานทันที)
+         =================================================================== -->
+    <section id="tab-scan" class="tab-panel active" role="tabpanel">
+      <div class="grid-2">
+        <!-- ฝั่งซ้าย: ส่องกล้อง / ถ่ายรูป -->
+        <div class="card">
+          <h2>
+            <span>1. ส่องกล้องหรือถ่ายรูปแผ่นทดสอบ</span>
+            <span id="demoTagScan" class="badge demo" style="display:none;">ภาพจำลองสาธิต</span>
+          </h2>
+
+          <div id="inAppBrowserAlert" class="alert warn hidden"></div>
+          <div id="cameraAlert" class="alert warn hidden"></div>
+
+          <div id="viewportBox" class="viewport-box">
+            <div id="cameraPlaceholder" class="camera-placeholder">
+              <div style="font-size:2.4rem;margin-bottom:6px;">📷</div>
+              <strong style="font-size:1.05rem;">กดปุ่ม "📷 ส่องกล้องตรวจน้ำ" ด้านล่าง</strong><br />
+              วาง <strong>กระดาษขาวสะอาด</strong> ไว้ด้านซ้าย (กรอบขาว)<br />
+              วาง <strong>แผ่นทดสอบสารหนู</strong> ไว้ด้านขวา (กรอบเหลือง)<br />
+              <span style="font-size:0.84rem;opacity:0.85;">ถือมือนิ่งๆ ประมาณ 1–2 วินาที แอปจะล็อกผลให้อัตโนมัติ</span>
+            </div>
+
+            <video id="cameraVideo" class="hidden" playsinline autoplay muted></video>
+            <canvas id="analysisCanvas" class="hidden"></canvas>
+
+            <div id="reticleOverlay" class="reticle-overlay hidden">
+              <div class="live-hud">
+                <span id="hudLivePpb">กำลังอ่านค่า...</span>
+                <span id="hudLiveSpeed">นิ่ง 0%</span>
+              </div>
+              <div id="guideWhite" class="roi-guide white">กระดาษขาว</div>
+              <div id="guideSample" class="roi-guide sample">แผ่นทดสอบ</div>
+            </div>
+          </div>
+
+          <div class="stability-bar-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="stabilityText" class="muted" style="font-size:0.85rem;">กดเปิดกล้องแล้วถือมือนิ่งๆ รอแถบเต็ม 100%</span>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.85rem;font-weight:700;cursor:pointer;">
+                <input id="chkAutoHold" type="checkbox" checked style="width:18px;height:18px;min-height:auto;" />
+                ล็อกผลอัตโนมัติเมื่อมือนิ่ง
+              </label>
+            </div>
+            <div class="stability-track">
+              <div id="stabilityFill" class="stability-fill"></div>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button id="btnStartCamera" type="button" class="primary">📷 ส่องกล้องตรวจน้ำ</button>
+            <button id="btnCaptureFrame" type="button" class="success hidden">📸 กดอ่านผลทันที</button>
+            <button id="btnStopCamera" type="button" class="danger hidden">⏹️ ปิดกล้อง</button>
+            <button id="btnToggleTorch" type="button" class="hidden">🔦 เปิดไฟฉาย</button>
+            <button id="btnLockCamera" type="button" class="hidden">🔓 ล็อกแสง</button>
+            <label for="filePhotoInput" class="btn-label">🖼️ ถ่ายรูปจากกล้อง / เลือกรูป</label>
+            <input id="filePhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+          </div>
+
+          <!-- ย้ายกรอบบนรูปกรณีไม่ตรง -->
+          <div id="roiAdjustBar" class="roi-toolbar hidden">
+            <div style="font-size:0.85rem;font-weight:700;margin-bottom:6px;">
+              👆 ถ้ากรอบไม่ตรง แตะหรือลากบนรูปเพื่อขยับกรอบได้เลย:
+            </div>
+            <div class="controls-row" style="margin:0;">
+              <button id="btnPickWhite" type="button" class="sm primary">⬜ ขยับกรอบ "กระดาษขาว"</button>
+              <button id="btnPickSample" type="button" class="sm">🟨 ขยับกรอบ "แผ่นทดสอบ"</button>
+              <select id="roiSizeSelect" style="flex:0 1 130px;min-height:36px;padding:4px 8px;" aria-label="ขนาดกรอบ">
+                <option value="0.06">กรอบเล็ก</option>
+                <option value="0.085" selected>กรอบกลาง</option>
+                <option value="0.12">กรอบใหญ่</option>
+              </select>
+              <button id="btnReanalyze" type="button" class="sm success">🔄 อ่านผลใหม่</button>
+              <button id="btnResetRoi" type="button" class="sm">↺ จัดกรอบกลางภาพ</button>
+            </div>
+          </div>
+
+          <div class="controls-row" style="margin-top:8px;">
+            <button id="btnSimulatePhoto" type="button" class="sm">🧪 ลองทดสอบดูตัวอย่าง (ใช้ภาพจำลอง)</button>
+          </div>
+
+          <!-- นาฬิกาจับเวลา -->
+          <div class="timer-bar">
+            <div>
+              <div style="font-size:0.82rem;font-weight:700;color:var(--text-muted);">⏱️ นาฬิกาจับเวลารอแผ่นตรวจเปลี่ยนสี</div>
+              <div id="timerDisplay" class="timer-digits">10:00</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="timerPreset" style="width:auto;min-height:38px;padding:4px 8px;">
+                <option value="600">รอ 10 นาที</option>
+                <option value="900">รอ 15 นาที</option>
+                <option value="1200">รอ 20 นาที</option>
+                <option value="10">10 วิ (ลองเทสต์)</option>
+              </select>
+              <button id="btnTimerToggle" type="button" class="sm primary">▶️ เริ่มจับเวลา</button>
+              <button id="btnTimerReset" type="button" class="sm">↺ ตั้งใหม่</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ฝั่งขวา: คำตอบชัดเจนสำหรับชาวบ้าน -->
+        <div class="card">
+          <h2>
+            <span>2. คำตอบ: น้ำนี้ปลอดภัยไหม?</span>
+            <span id="resultModeBadge" class="badge unsure">รอรูปถ่าย</span>
+          </h2>
+
+          <div id="resultBox" class="result-box unsure">
+            <div id="resStatusTitle" style="font-size:1.45rem;font-weight:800;margin-bottom:6px;">
+              ยังไม่ได้ตรวจน้ำ
+            </div>
+            <div style="font-size:1.05rem;font-weight:700;">
+              ค่าสารหนูโดยประมาณ: <span id="resPpb" style="font-size:1.6rem;">--.-</span> <span style="font-size:0.92rem;">(เกณฑ์ปลอดภัย ≤ 10 ppb)</span>
+            </div>
+            <div id="resUncertainty" class="muted" style="font-size:0.82rem;margin-top:2px;">-</div>
+
+            <div id="resActionAdvice" class="action-advice">
+              กดปุ่ม <strong>"📷 ส่องกล้องตรวจน้ำ"</strong> หรือ <strong>"🖼️ ถ่ายรูป"</strong> ด้านซ้าย เพื่อดูคำแนะนำว่าน้ำใช้ดื่ม/ทำอาหารได้หรือไม่
+            </div>
+
+            <div id="resDohLevel" class="muted" style="margin-top:8px;font-size:0.85rem;"></div>
+
+            <div id="resLabConfirm" class="alert error hidden" style="margin-top:10px;margin-bottom:0;">
+              🏥 แนะนำให้นำน้ำไปตรวจยืนยันที่ รพ.สต. / สาธารณสุข / ห้องแล็บก่อนนำไปดื่ม
+            </div>
+          </div>
+
+          <div id="lightQualityAlert" class="alert info" style="margin-top:10px;">
+            💡 เคล็ดลับให้ผลแม่น: ถ่ายในที่ร่มแสงสม่ำเสมอ อย่าให้เงามือบัง และวางกระดาษขาวไว้ข้างแผ่นตรวจ
+          </div>
+
+          <!-- จุดเก็บน้ำและปุ่มบันทึก / ส่ง LINE -->
+          <div style="margin-top:12px;">
+            <label style="font-size:0.88rem;font-weight:700;color:var(--text-muted);">แหล่งน้ำที่ตรวจ (กดเลือกหรือพิมพ์ชื่อสถานที่):</label>
+            <div class="chips-row" id="waterSourceChips">
+              <button type="button" class="chip-btn" data-source="น้ำบ่อ / น้ำบาดาล">💧 น้ำบ่อ/บาดาล</button>
+              <button type="button" class="chip-btn" data-source="น้ำประปาหมู่บ้าน">🚰 ประปาหมู่บ้าน</button>
+              <button type="button" class="chip-btn" data-source="น้ำดื่ม / ตู้น้ำ">🥤 น้ำดื่ม/ตู้น้ำ</button>
+              <button type="button" class="chip-btn" data-source="น้ำคลอง / สระน้ำ">🌊 น้ำผิวดิน</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <input id="sampleNoteInput" type="text" placeholder="เช่น น้ำบ่อบ้านเลขที่ 12 หมู่ 3" style="flex:1 1 180px;" />
+            </div>
+            <div class="controls-row" style="margin-top:8px;">
+              <button id="btnSaveResult" type="button" class="primary" disabled>💾 บันทึกเก็บไว้ดู</button>
+              <button id="btnCopyShare" type="button" class="success" disabled>📋 คัดลอกผลส่ง LINE</button>
+            </div>
+          </div>
+
+          <!-- ซ่อนค่าทางวิทยาศาสตร์ไว้ในกล่องพับได้ ไม่ให้ชาวบ้านสับสน -->
+          <details class="diag-details">
+            <summary>🔬 ข้อมูลสีเชิงลึก (สำหรับ อสม. / ครู / นักเรียนโครงงาน)</summary>
+            <div class="color-swatches" style="margin-top:10px;">
+              <div class="swatch-item">
+                <div id="swatchWhite" class="swatch-dot" style="background:#fff;"></div>
+                <span>แผ่นขาว</span>
+              </div>
+              <div class="swatch-item">
+                <div id="swatchSampleRaw" class="swatch-dot" style="background:#ccc;"></div>
+                <span>สีดิบ</span>
+              </div>
+              <div class="swatch-item">
+                <div id="swatchSampleCorr" class="swatch-dot" style="background:#ccc;"></div>
+                <span>หลังชดเชยแสง</span>
+              </div>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-tile"><div class="label">ΔE₀₀</div><div id="outDeltaE00" class="val">-</div></div>
+              <div class="metric-tile"><div class="label">ΔE₇₆</div><div id="outDeltaE76" class="val">-</div></div>
+              <div class="metric-tile"><div class="label">L*</div><div id="outLabL" class="val">-</div></div>
+              <div class="metric-tile"><div class="label">a*</div><div id="outLabA" class="val">-</div></div>
+              <div class="metric-tile"><div class="label">b*</div><div id="outLabB" class="val">-</div></div>
+              <div class="metric-tile"><div class="label">C* / h°</div><div id="outChroma" class="val">-</div></div>
+            </div>
+            <div style="margin-top:8px;">
+              <div><strong>White-Balance Gains:</strong> <span id="diagGains">-</span></div>
+              <div><strong>คุณภาพพิกเซล:</strong> <span id="diagUniformity">-</span></div>
+            </div>
+            <div style="margin-top:8px;">
+              <label for="dilutionSelect" style="font-size:0.84rem;font-weight:700;">ตัวคูณการเจือจาง (กรณีน้ำเข้มเกิน 50 ppb แล้วเจือจางด้วยน้ำกลั่น):</label>
+              <select id="dilutionSelect" style="margin-top:4px;">
+                <option value="1" selected>×1 (ไม่ได้เจือจาง)</option>
+                <option value="2">×2 (เจือจาง 1:1)</option>
+                <option value="5">×5 (เจือจาง 1:4)</option>
+                <option value="10">×10 (เจือจาง 1:9)</option>
+              </select>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         แท็บ 2: ผลที่เคยตรวจ
+         =================================================================== -->
+    <section id="tab-history" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <h2>
+          <span>📋 ประวัติผลตรวจน้ำ (<span id="historyCount">0</span> ครั้ง)</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnExportCsv" type="button" class="primary sm">⬇️ ดาวน์โหลดไฟล์ตาราง (CSV)</button>
+            <button id="btnClearHistory" type="button" class="danger sm">🗑️ ล้างประวัติ</button>
+          </div>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>วันเวลา</th>
+                <th>ผลตรวจ</th>
+                <th>ค่าประมาณ (ppb)</th>
+                <th>สถานที่ / แหล่งน้ำ</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         แท็บ 3: เทียบสีชุดตรวจ (สำหรับครู / อสม. / นักเรียน)
+         =================================================================== -->
+    <section id="tab-cal" class="tab-panel" role="tabpanel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>⚙️ เทียบสีให้ตรงกับชุดตรวจที่ใช้จริง</h2>
+          <p class="muted">
+            หากใช้เป็นทางการในชุมชน แนะนำให้ อสม. หรือครูวิทยาศาสตร์ถ่ายเทียบสีของ <strong>ชุดทดสอบยี่ห้อที่ใช้จริง</strong> ที่ความเข้มข้น 0, 5, 10, 25, 50 ppb แล้วกดปุ่ม <strong>"+ เก็บซ้ำ"</strong> เพื่อความแม่นยำสูงสุด
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ระดับ (ppb)</th>
+                  <th>L*</th>
+                  <th>a*</th>
+                  <th>b*</th>
+                  <th>ΔE₀₀</th>
+                  <th>เก็บค่าจากกล้อง</th>
+                </tr>
+              </thead>
+              <tbody id="calTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="controls-row" style="margin-top:12px;">
+            <button id="btnResetStarterCal" type="button" class="warning sm">↺ กลับไปใช้ค่าสีตัวอย่างเริ่มต้น</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📈 กราฟเทียบสีมาตรฐาน</h2>
+          <div class="chart-wrap">
+            <svg id="calCurveSvg" class="chart-svg" viewBox="0 0 540 240" role="img" aria-label="กราฟเส้นโค้งสอบเทียบ"></svg>
+          </div>
+          <div id="calQualityMsg" class="alert success" style="margin-top:10px;">กำลังตรวจสอบ...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         แท็บ 4: คู่มือชาวบ้าน & ช่องทางส่งตรวจแล็บ
+         =================================================================== -->
+    <section id="tab-guide" class="tab-panel" role="tabpanel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>📖 ทำไมต้องตรวจ และถ้าเจอสารหนูต้องทำอย่างไร?</h2>
+          <ul style="padding-left:20px;margin:8px 0;">
+            <li style="margin-bottom:8px;">
+              <strong>สารหนูมองไม่เห็นด้วยตา:</strong> น้ำใส ไม่มีกลิ่น ไม่มีรส ก็อาจมีสารหนูละลายอยู่ได้ จึงต้องใช้ชุดทดสอบเปลี่ยนสีช่วยตรวจ
+            </li>
+            <li style="margin-bottom:8px;">
+              <strong>❗ การต้มน้ำไม่ช่วยให้สารหนูหายไป:</strong> ต่างจากเชื้อโรค สารหนูเป็นโลหะ/ธาตุที่ไม่ระเหยไปกับไอน้ำ การต้มนานๆ อาจทำให้ความเข้มข้นสูงขึ้นด้วยซ้ำ
+            </li>
+            <li style="margin-bottom:8px;">
+              <strong>เกณฑ์ความปลอดภัย:</strong> น้ำดื่มไม่ควรเกิน <strong>10 ppb (0.01 mg/L)</strong> หากเกินเกณฑ์ให้เปลี่ยนไปใช้น้ำดื่มบรรจุขวด น้ำฝนสะอาด หรือน้ำจากระบบกรองที่ได้มาตรฐาน
+            </li>
+            <li>
+              <strong>ช่องทางส่งตรวจยืนยันในไทย:</strong> ติดต่อ <strong>รพ.สต. ใกล้บ้าน</strong>, <strong>สำนักงานสาธารณสุขจังหวัด</strong>, <strong>ศูนย์วิทยาศาสตร์การแพทย์</strong>, หรือ <strong>กรมวิทยาศาสตร์บริการ / มหาวิทยาลัย</strong> (เก็บน้ำใส่ขวดสะอาดติดฉลากวันที่และจุดเก็บ)
+            </li>
+          </ul>
+          <button id="btnPrintWhiteCard" type="button" class="primary">🖨️ พิมพ์การ์ดกระดาษขาว (ช่วยคุมแสงให้แม่น)</button>
+        </div>
+
+        <div class="card">
+          <h2>🚀 วิธีนำขึ้น GitHub Pages ให้ชาวบ้านกดลิงก์ใช้ได้เลย</h2>
+          <div class="alert warn" style="font-size:0.87rem;">
+            อัปโหลดไฟล์ทั้ง 7 ไฟล์นี้: <code>index.html</code>, <code>styles.css</code>, <code>color-engine.js</code>, <code>app.js</code>, <code>manifest.webmanifest</code>, <code>sw.js</code>, <code>icon.svg</code>
+          </div>
+          <ol style="padding-left:20px;margin:8px 0;">
+            <li style="margin-bottom:6px;">สร้าง Repository ใหม่บน <strong>github.com</strong> (เลือก <strong>Public</strong>)</li>
+            <li style="margin-bottom:6px;">อัปโหลดไฟล์ทั้ง 7 ไฟล์ลงไป แล้วกด <strong>Commit changes</strong></li>
+            <li style="margin-bottom:6px;">ไปที่ <strong>Settings → Pages</strong> → เลือก Branch <code>main</code> และ <code>/ (root)</code> → กด <strong>Save</strong></li>
+            <li>ส่งลิงก์ <code>https://ชื่อผู้ใช้.github.io/ชื่อรีโป/</code> เข้ากลุ่ม LINE ชุมชน ให้ชาวบ้านกดเปิดกล้องใช้งานได้ทันที</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="./color-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
